@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>CPM 2 Password Reset</title>
+<style>
+body{margin:0;padding:16px;font-family:Arial,sans-serif;background:#0d0d0d;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box;}
+.box{width:100%;max-width:380px;background:#151515;padding:20px;border-radius:16px;border:1px solid #2e2e2e;box-sizing:border-box;}
+h2{margin:0 0 6px;font-size:18px;color:#ff8800;text-align:center;}
+p{margin:0 0 14px;font-size:12px;color:#aaa;text-align:center;line-height:1.4;}
+input{width:100%;box-sizing:border-box;padding:11px;border-radius:8px;border:1px solid #444;background:#0b0b0b;color:#fff;font-size:14px;outline:none;}
+input:focus{border-color:#ff8800;}
+button{width:100%;padding:12px;margin-top:12px;border-radius:8px;border:0;background:linear-gradient(135deg,#ff5500,#ff8800);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;}
+button:active{transform:scale(0.98);}
+.msg{margin-top:12px;font-size:12px;font-weight:bold;text-align:center;word-break:break-word;min-height:18px;}
+.ok{color:#00ff88;}
+.err{color:#ff4444;}
+</style>
+</head>
+<body>
+
+<div class="box">
+  <h2>CPM 2 PASSWORD RESET</h2>
+  <p>Enter your CPM 2 Gmail address to receive a password reset link (check Spam folder if not in Inbox).</p>
+
+  <input id="resetEmail" type="email" placeholder="youraccount@gmail.com" autocomplete="email"/>
+  <button type="button" id="sendBtn" onclick="sendResetLink()">Send Reset Link</button>
+
+  <div id="statusMsg" class="msg"></div>
+</div>
+
+<script>
+const CPM2_API_KEY = "AIzaSyCQDz9rgjgmvmFkvVfmvr2-7fT4tfrzRRQ";
+
+function setMsg(text, isError = false) {
+  const el = document.getElementById("statusMsg");
+  el.className = isError ? "msg err" : "msg ok";
+  el.textContent = text;
+}
+
+async function sendResetLink() {
+  const email = document.getElementById("resetEmail").value.trim();
+  const btn = document.getElementById("sendBtn");
+
+  if (!email || !email.includes("@")) {
+    setMsg("Please enter a valid Gmail address.", true);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  setMsg("Sending reset link...", false);
+
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${CPM2_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requestType: "PASSWORD_RESET",
+        email: email
+      })
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.email) {
+      setMsg(`Reset link sent to ${data.email}. Open Gmail and click the link to set a new password.`, false);
+    } else {
+      const errCode = data.error?.message || "Could not send reset link.";
+      setMsg(`Error: ${errCode}`, true);
+    }
+  } catch (e) {
+    setMsg("Network / connection error.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send Reset Link";
+  }
+}
+</script>
+
+</body>
+</html>
